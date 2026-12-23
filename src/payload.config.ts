@@ -27,10 +27,13 @@ const dirname = path.dirname(filename)
 function formatDatabaseUri(uri?: string): string {
   if (!uri) return ''
   if (uri.includes('localhost') || uri.includes('127.0.0.1')) return uri
-  if (/([?&])sslmode=[^&]+/i.test(uri)) {
-    return uri.replace(/([?&])sslmode=[^&]+/i, '$1sslmode=no-verify')
+  if (uri.includes('pooler.supabase.com')) {
+    if (/([?&])sslmode=[^&]+/i.test(uri)) {
+      return uri.replace(/([?&])sslmode=[^&]+/i, '$1sslmode=no-verify')
+    }
+    return uri.includes('?') ? `${uri}&sslmode=no-verify` : `${uri}?sslmode=no-verify`
   }
-  return uri.includes('?') ? `${uri}&sslmode=no-verify` : `${uri}?sslmode=no-verify`
+  return uri
 }
 
 function getPayloadSecret(): string {
