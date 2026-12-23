@@ -4,9 +4,10 @@ const config = [
   ...nextVitals,
   {
     ignores: [
-      '.next/*',
-      'node_modules/*',
-      'dist/*',
+      '.next/**',
+      '.netlify/**',
+      'node_modules/**',
+      'dist/**',
       'src/payload-types.ts',
       'src/app/(payload)/admin/importMap.js',
     ],

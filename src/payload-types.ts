@@ -69,12 +69,17 @@ export interface Config {
   collections: {
     users: User;
     media: Media;
+    speakers: Speaker;
+    series: Series;
     connects: Connect;
     pages: Page;
     announcements: Announcement;
     'story-chapters': StoryChapter;
     sermons: Sermon;
     outreaches: Outreach;
+    'prayer-requests': PrayerRequest;
+    'contact-inquiries': ContactInquiry;
+    'pastoral-bookings': PastoralBooking;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -84,12 +89,17 @@ export interface Config {
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    speakers: SpeakersSelect<false> | SpeakersSelect<true>;
+    series: SeriesSelect<false> | SeriesSelect<true>;
     connects: ConnectsSelect<false> | ConnectsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     announcements: AnnouncementsSelect<false> | AnnouncementsSelect<true>;
     'story-chapters': StoryChaptersSelect<false> | StoryChaptersSelect<true>;
     sermons: SermonsSelect<false> | SermonsSelect<true>;
     outreaches: OutreachesSelect<false> | OutreachesSelect<true>;
+    'prayer-requests': PrayerRequestsSelect<false> | PrayerRequestsSelect<true>;
+    'contact-inquiries': ContactInquiriesSelect<false> | ContactInquiriesSelect<true>;
+    'pastoral-bookings': PastoralBookingsSelect<false> | PastoralBookingsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -167,8 +177,12 @@ export interface User {
  */
 export interface Media {
   id: number;
-  alt: string;
+  alt?: string | null;
   caption?: string | null;
+  credit?: string | null;
+  _key?: string | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -182,6 +196,7 @@ export interface Media {
   focalY?: number | null;
   sizes?: {
     thumbnail?: {
+      _key?: string | null;
       url?: string | null;
       width?: number | null;
       height?: number | null;
@@ -190,6 +205,7 @@ export interface Media {
       filename?: string | null;
     };
     card?: {
+      _key?: string | null;
       url?: string | null;
       width?: number | null;
       height?: number | null;
@@ -198,6 +214,7 @@ export interface Media {
       filename?: string | null;
     };
     hero?: {
+      _key?: string | null;
       url?: string | null;
       width?: number | null;
       height?: number | null;
@@ -206,6 +223,38 @@ export interface Media {
       filename?: string | null;
     };
   };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "speakers".
+ */
+export interface Speaker {
+  id: number;
+  name: string;
+  slug: string;
+  role?: string | null;
+  bio?: string | null;
+  photo?: (number | null) | Media;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "series".
+ */
+export interface Series {
+  id: number;
+  title: string;
+  slug: string;
+  description?: string | null;
+  coverImage?: (number | null) | Media;
+  startDate?: string | null;
+  /**
+   * PDF study guide for the series
+   */
+  studyGuide?: (number | null) | Media;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -444,31 +493,119 @@ export interface StoryChapter {
 export interface Sermon {
   id: number;
   title: string;
-  speaker: string;
+  slug: string;
+  speaker: number | Speaker;
+  series?: (number | null) | Series;
   date: string;
   /**
-   * Anchor scripture text (e.g. John 15:1-8, Matthew 28:19)
+   * Optional scripture reference for the sermon
    */
   scripture?: string | null;
+  summary?: string | null;
+  tags?:
+    | {
+        tag?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   /**
-   * Teaching series name (e.g. The Master Builder, Sacred Foundations)
-   */
-  series?: string | null;
-  /**
-   * YouTube, Vimeo, or video stream URL
+   * Link URL Youtube, Facebook, Vimeo, etc.
    */
   videoUrl?: string | null;
-  /**
-   * Sermon title graphic or video thumbnail photo
-   */
+  audio?: (number | null) | Media;
   thumbnail?: (number | null) | Media;
+  studyGuide?: (number | null) | Media;
   /**
-   * Sermon summary, key takeaways, and reflection questions
+   * study notes for the sermon
    */
-  summary?: string | null;
+  studyNotes?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  status?: ('draft' | 'published' | 'archived') | null;
+  featured?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "prayer-requests".
+ */
+export interface PrayerRequest {
+  id: number;
+  name: string;
+  /**
+   * Email address or mobile number provided by the requester
+   */
+  contact: string;
+  category:
+    | 'Healing & Restoration'
+    | 'Financial Provision'
+    | 'Family & Marriage'
+    | 'Divine Guidance & Peace'
+    | 'Salvation of Loved Ones'
+    | 'Spiritual Breakthrough';
+  message: string;
+  status: 'new' | 'praying' | 'answered' | 'archived';
+  /**
+   * Confidential internal notes for the intercessory and pastoral team
+   */
+  pastoralNotes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contact-inquiries".
+ */
+export interface ContactInquiry {
+  id: number;
+  name: string;
+  email: string;
+  inquiryType: 'First-time visitor' | 'Pastoral care' | 'Membership' | 'Baptism' | 'Life group inquiry' | 'Other';
+  message: string;
+  status: 'new' | 'in-progress' | 'resolved' | 'archived';
+  /**
+   * Internal follow-up notes for ministry coordinators
+   */
+  staffNotes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pastoral-bookings".
+ */
+export interface PastoralBooking {
+  id: number;
+  name: string;
+  email: string;
+  phone?: string | null;
+  purpose: 'Pastoral conversation' | 'Counseling' | 'Baptism guidance' | 'Membership & belonging';
+  /**
+   * Requested date and time (or Flexible)
+   */
+  preferredAt?: string | null;
+  notes?: string | null;
+  status: 'pending' | 'confirmed' | 'completed' | 'cancelled';
+  /**
+   * Pastor or counselor assigned to follow up
+   */
+  assignedPastor?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -503,6 +640,14 @@ export interface PayloadLockedDocument {
         value: number | Media;
       } | null)
     | ({
+        relationTo: 'speakers';
+        value: number | Speaker;
+      } | null)
+    | ({
+        relationTo: 'series';
+        value: number | Series;
+      } | null)
+    | ({
         relationTo: 'connects';
         value: number | Connect;
       } | null)
@@ -525,6 +670,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'outreaches';
         value: number | Outreach;
+      } | null)
+    | ({
+        relationTo: 'prayer-requests';
+        value: number | PrayerRequest;
+      } | null)
+    | ({
+        relationTo: 'contact-inquiries';
+        value: number | ContactInquiry;
+      } | null)
+    | ({
+        relationTo: 'pastoral-bookings';
+        value: number | PastoralBooking;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -600,6 +757,10 @@ export interface UsersSelect<T extends boolean = true> {
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
   caption?: T;
+  credit?: T;
+  _key?: T;
+  prefix?: T;
+  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -617,6 +778,7 @@ export interface MediaSelect<T extends boolean = true> {
         thumbnail?:
           | T
           | {
+              _key?: T;
               url?: T;
               width?: T;
               height?: T;
@@ -627,6 +789,7 @@ export interface MediaSelect<T extends boolean = true> {
         card?:
           | T
           | {
+              _key?: T;
               url?: T;
               width?: T;
               height?: T;
@@ -637,6 +800,7 @@ export interface MediaSelect<T extends boolean = true> {
         hero?:
           | T
           | {
+              _key?: T;
               url?: T;
               width?: T;
               height?: T;
@@ -645,6 +809,33 @@ export interface MediaSelect<T extends boolean = true> {
               filename?: T;
             };
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "speakers_select".
+ */
+export interface SpeakersSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  role?: T;
+  bio?: T;
+  photo?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "series_select".
+ */
+export interface SeriesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  description?: T;
+  coverImage?: T;
+  startDate?: T;
+  studyGuide?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -720,13 +911,25 @@ export interface StoryChaptersSelect<T extends boolean = true> {
  */
 export interface SermonsSelect<T extends boolean = true> {
   title?: T;
+  slug?: T;
   speaker?: T;
+  series?: T;
   date?: T;
   scripture?: T;
-  series?: T;
-  videoUrl?: T;
-  thumbnail?: T;
   summary?: T;
+  tags?:
+    | T
+    | {
+        tag?: T;
+        id?: T;
+      };
+  videoUrl?: T;
+  audio?: T;
+  thumbnail?: T;
+  studyGuide?: T;
+  studyNotes?: T;
+  status?: T;
+  featured?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -760,6 +963,50 @@ export interface OutreachesSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "prayer-requests_select".
+ */
+export interface PrayerRequestsSelect<T extends boolean = true> {
+  name?: T;
+  contact?: T;
+  category?: T;
+  message?: T;
+  status?: T;
+  pastoralNotes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contact-inquiries_select".
+ */
+export interface ContactInquiriesSelect<T extends boolean = true> {
+  name?: T;
+  email?: T;
+  inquiryType?: T;
+  message?: T;
+  status?: T;
+  staffNotes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pastoral-bookings_select".
+ */
+export interface PastoralBookingsSelect<T extends boolean = true> {
+  name?: T;
+  email?: T;
+  phone?: T;
+  purpose?: T;
+  preferredAt?: T;
+  notes?: T;
+  status?: T;
+  assignedPastor?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

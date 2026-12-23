@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useMemo } from 'react'
+import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card'
@@ -105,7 +106,7 @@ export function EventFilterGrid({ events, branches }: EventFilterGridProps) {
           </p>
           <div className="pt-2 flex flex-col sm:flex-row justify-center gap-3">
             <Button asChild variant="terracotta" size="sm">
-              <a href="#outreaches">View Campus Gathering Times</a>
+              <Link href="/outreaches">View Campus Gathering Times</Link>
             </Button>
             <Button
               type="button"
@@ -204,10 +205,10 @@ export function EventFilterGrid({ events, branches }: EventFilterGridProps) {
                   size="sm"
                   className="text-xs text-[#C1683B] hover:text-[#C1683B]/80 hover:bg-[#EFE8DC]/50 p-0 h-auto font-semibold"
                 >
-                  <a href="#connect">
-                    Attend &amp; Gathering Details
+                  <Link href={`/events/${item.id}`}>
+                    Event Details &amp; Schedule
                     <ArrowRight className="ml-1 h-3 w-3" />
-                  </a>
+                  </Link>
                 </Button>
               </CardFooter>
             </Card>

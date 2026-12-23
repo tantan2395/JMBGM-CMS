@@ -32,3 +32,9 @@ Thumbs.db
 
 # Video backups
 public/videos/originals/
+
+# Ignore uploaded media files
+/public/media/*
+!/public/media/.gitkeep 
+# Local Netlify folder
+.netlify
