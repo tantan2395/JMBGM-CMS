@@ -75,7 +75,6 @@ export default buildConfig({
     uploadthingStorage({
       enabled: Boolean(process.env.UPLOADTHING_TOKEN),
       alwaysInsertFields: true,
-      clientUploads: true,
       collections: {
         media: true,
       },
@@ -86,7 +85,9 @@ export default buildConfig({
     }),
   ],
   editor: lexicalEditor(),
-  serverURL: process.env.NEXT_PUBLIC_SERVER_URL || '',
+  // Leave serverURL empty so Payload Admin uses same-origin relative /api routes
+  // across localhost, Netlify preview deploys, and production domains.
+  serverURL: '',
   secret: getPayloadSecret(),
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
