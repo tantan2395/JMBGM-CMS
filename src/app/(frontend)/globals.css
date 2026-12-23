@@ -70,3 +70,14 @@ body {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
   min-height: 100vh;
 }
+
+/* Deferred post-interaction form validation (avoids premature :invalid errors on load) */
+:is(input, select, textarea):is(:user-invalid, [aria-invalid="true"]) {
+  border-color: #B91C1C;
+  background-color: #FEF2F2;
+}
+
+:is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}

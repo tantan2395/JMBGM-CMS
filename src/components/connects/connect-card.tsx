@@ -43,7 +43,7 @@ export function ConnectCard({ connect }: ConnectCardProps) {
             src={imageUrl}
             alt={
               typeof connect.image === 'object' && connect.image !== null
-                ? connect.image.alt
+                ? connect.image.alt || connect.name
                 : connect.name
             }
             fill

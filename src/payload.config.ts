@@ -7,12 +7,17 @@ import sharp from 'sharp'
 
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
+import { Series } from './collections/Series'
+import { Speakers } from './collections/Speakers'
+import { Sermons } from './collections/Sermons'
 import { Connects } from './collections/Connects'
 import { Pages } from './collections/Pages'
 import { Announcements } from './collections/Announcements'
 import { StoryChapters } from './collections/StoryChapters'
-import { Sermons } from './collections/Sermons'
 import { Outreaches } from './collections/Outreaches'
+import { PrayerRequests } from './collections/PrayerRequests'
+import { ContactInquiries } from './collections/ContactInquiries'
+import { PastoralBookings } from './collections/PastoralBookings'
 import { SiteSettings } from './globals/SiteSettings'
 
 const filename = fileURLToPath(import.meta.url)
@@ -27,6 +32,18 @@ function formatDatabaseUri(uri?: string): string {
   return uri.includes('?') ? `${uri}&sslmode=no-verify` : `${uri}?sslmode=no-verify`
 }
 
+function getPayloadSecret(): string {
+  const secret = process.env.PAYLOAD_SECRET
+  if (secret && secret.length >= 16) return secret
+
+  const isBuildPhase = process.env.NEXT_PHASE === 'phase-production-build'
+  if (process.env.NODE_ENV === 'production' && !isBuildPhase) {
+    throw new Error('PAYLOAD_SECRET environment variable must be set (min 32 chars) in production.')
+  }
+
+  return secret || 'jmbgm-app-development-secret-key-32-chars-long'
+}
+
 export default buildConfig({
   admin: {
     user: Users.slug,
@@ -34,11 +51,25 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media, Connects, Pages, Announcements, StoryChapters, Sermons, Outreaches],
+  collections: [
+    Users,
+    Media,
+    Speakers,
+    Series,
+    Connects,
+    Pages,
+    Announcements,
+    StoryChapters,
+    Sermons,
+    Outreaches,
+    PrayerRequests,
+    ContactInquiries,
+    PastoralBookings,
+  ],
   globals: [SiteSettings],
   editor: lexicalEditor(),
   serverURL: process.env.NEXT_PUBLIC_SERVER_URL || '',
-  secret: process.env.PAYLOAD_SECRET || 'jmbgm-app-development-secret-key-32-chars-long',
+  secret: getPayloadSecret(),
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
