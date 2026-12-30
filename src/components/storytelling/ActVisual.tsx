@@ -8,6 +8,7 @@ export interface ActVisualProps {
   mediaUrl?: string
   alt?: string
   progress?: MotionValue<number>
+  shouldLoad?: boolean
 }
 
 interface SequenceSpec {
@@ -25,7 +26,13 @@ function parseSequenceUrl(url?: string): SequenceSpec | null {
   return { prefix: parts[0], frameCount, ext: parts[2] }
 }
 
-export function ActVisual({ order, mediaUrl, alt, progress }: ActVisualProps) {
+export function ActVisual({
+  order,
+  mediaUrl,
+  alt,
+  progress,
+  shouldLoad = true,
+}: ActVisualProps) {
   const [mediaError, setMediaError] = useState(false)
 
   // If a sequence, still image, or CMS override is provided and hasn't errored
@@ -45,6 +52,7 @@ export function ActVisual({ order, mediaUrl, alt, progress }: ActVisualProps) {
             order={order}
             spec={seq}
             progress={progress}
+            shouldLoad={shouldLoad}
             alt={alt || `Act ${order} Background`}
           />
         ) : isVideo ? (
@@ -120,16 +128,19 @@ function SvgSequencePlate({
   order,
   spec,
   progress,
+  shouldLoad,
   alt,
 }: {
   order: number
   spec: SequenceSpec
   progress?: MotionValue<number>
+  shouldLoad: boolean
   alt: string
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const imagesRef = useRef<(HTMLImageElement | null)[]>([])
   const currentFrameRef = useRef(0)
+  const startedRef = useRef(false)
 
   const frameUrl = (index: number) =>
     `${spec.prefix}${String(index).padStart(3, '0')}.${spec.ext}`
@@ -173,10 +184,13 @@ function SvgSequencePlate({
     ctx.drawImage(img, dx, dy, dw, dh)
   }
 
-  // Preload frame 0 immediately for Act 0; lazy-load Acts 1-4
+  // Preload frame 0 immediately when unlocked; load remaining frames in low-concurrency
+  // yielded batches so Slow 4G / 4x CPU mobile never accumulates main-thread long tasks.
   useEffect(() => {
+    if (!shouldLoad || startedRef.current) return
+    startedRef.current = true
+
     let cancelled = false
-    let started = false
     const imgs: (HTMLImageElement | null)[] = new Array(spec.frameCount).fill(null)
     imagesRef.current = imgs
 
@@ -185,22 +199,36 @@ function SvgSequencePlate({
         if (cancelled) return resolve()
         const img = new Image()
         img.decoding = 'async'
+        if (order === 0 && i === 0) {
+          img.fetchPriority = 'high'
+        }
         img.onload = () => {
-          imgs[i] = img
-          if (!cancelled && (i === 0 || i === currentFrameRef.current)) {
-            drawFrame(currentFrameRef.current)
+          const finish = () => {
+            if (cancelled) return resolve()
+            imgs[i] = img
+            if (i === 0 || i === currentFrameRef.current) {
+              drawFrame(currentFrameRef.current)
+            }
+            resolve()
           }
-          resolve()
+          if (typeof img.decode === 'function') {
+            img.decode().then(finish, finish)
+          } else {
+            finish()
+          }
         }
         img.onerror = () => resolve()
         img.src = frameUrl(i)
       })
 
-    const startLoading = async () => {
-      if (started || cancelled) return
-      started = true
+    const yieldToMain = () =>
+      new Promise<void>((resolve) => {
+        window.setTimeout(resolve, 16)
+      })
+
+    ;(async () => {
       await loadOne(0)
-      const batchSize = 6
+      const batchSize = 2
       for (let start = 1; start < spec.frameCount; start += batchSize) {
         if (cancelled) break
         const batch: Promise<void>[] = []
@@ -208,47 +236,16 @@ function SvgSequencePlate({
           batch.push(loadOne(i))
         }
         await Promise.all(batch)
+        if (!cancelled) await yieldToMain()
       }
-    }
-
-    if (order === 0) {
-      startLoading()
-      return () => {
-        cancelled = true
-      }
-    }
-
-    // Mobile cards (Acts 1-4): only start loading when approaching viewport
-    if (!progress) {
-      const canvas = canvasRef.current
-      if (!canvas) return
-      const observer = new IntersectionObserver(
-        (entries) => {
-          if (entries[0]?.isIntersecting) {
-            observer.disconnect()
-            startLoading()
-          }
-        },
-        { rootMargin: '400px 0px' }
-      )
-      observer.observe(canvas)
-      return () => {
-        cancelled = true
-        observer.disconnect()
-      }
-    }
-
-    // Desktop sticky stage (Acts 1-4): stagger slightly so Act 0 gets 100% of initial bandwidth
-    const timer = window.setTimeout(() => {
-      startLoading()
-    }, order * 600)
+    })()
 
     return () => {
       cancelled = true
-      window.clearTimeout(timer)
+      startedRef.current = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [order, spec.prefix, spec.frameCount, spec.ext, progress])
+  }, [shouldLoad, order, spec.prefix, spec.frameCount, spec.ext])
 
   // Sync canvas backing size to viewport
   useEffect(() => {

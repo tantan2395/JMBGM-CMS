@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Play, ArrowRight, Heart } from "lucide-react"
 
-export const dynamic = "force-dynamic"
+export const revalidate = 60
 
 function getMediaUrl(media: string | number | Media | null | undefined): string | null {
   if (!media) return null
@@ -231,7 +231,7 @@ export default async function HomePage() {
   const givingQrCodeUrl = getMediaUrl(siteSettings?.givingQrCode)
   const missionHeroImageUrl =
     getMediaUrl(siteSettings?.missionHeroImage) ||
-    "https://images.unsplash.com/photo-1526778548025-fa2f459cd5c1?auto=format&fit=crop&w=1600&q=80"
+    "https://images.unsplash.com/photo-1526778548025-fa2f459cd5c1?auto=format&fit=crop&w=960&q=80"
 
   // Processed Branches (from Payload CMS Outreaches or Canonical Fallback)
   const activeBranches: ChurchBranch[] =

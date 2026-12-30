@@ -15,14 +15,24 @@ interface ScrollyStageProps {
 export function ScrollyStage({ acts }: ScrollyStageProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [activeActIndex, setActiveActIndex] = useState(0)
+  const [unlockedActs, setUnlockedActs] = useState<Set<number>>(() => new Set([0]))
   const lenis = useLenis()
+
+  const unlockAct = (index: number) => {
+    setUnlockedActs((prev) => {
+      if (prev.has(index)) return prev
+      const next = new Set(prev)
+      next.add(index)
+      return next
+    })
+  }
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ['start start', 'end end'],
   })
 
-  // Track active act index from scroll progression aligned to anchors [0, 0.25, 0.50, 0.75, 1.0]
+  // Track active act index and progressively unlock Acts 1-4 only as the user scrolls toward them
   useMotionValueEvent(scrollYProgress, 'change', (latest) => {
     const totalActs = acts.length
     const computedIndex = Math.min(
@@ -32,10 +42,16 @@ export function ScrollyStage({ acts }: ScrollyStageProps) {
     if (computedIndex !== activeActIndex) {
       setActiveActIndex(computedIndex)
     }
+    if (latest > 0.01) unlockAct(1)
+    if (latest > 0.22) unlockAct(2)
+    if (latest > 0.45) unlockAct(3)
+    if (latest > 0.68) unlockAct(4)
   })
 
   // Programmatic smooth scroll to a specific act anchor
   const scrollToAct = (index: number) => {
+    unlockAct(index)
+    if (index + 1 < acts.length) unlockAct(index + 1)
     if (!containerRef.current) return
     const containerTop = containerRef.current.getBoundingClientRect().top + window.scrollY
     const totalHeight = containerRef.current.offsetHeight - window.innerHeight
@@ -64,6 +80,7 @@ export function ScrollyStage({ acts }: ScrollyStageProps) {
               act={act}
               index={index}
               scrollYProgress={scrollYProgress}
+              shouldLoad={unlockedActs.has(index)}
             />
           ))}
         </div>
@@ -160,10 +177,12 @@ function ActVisualFrame({
   act,
   index,
   scrollYProgress,
+  shouldLoad,
 }: {
   act: StoryActMeta & { backgroundMediaUrl?: string }
   index: number
   scrollYProgress: MotionValue<number>
+  shouldLoad: boolean
 }) {
   const ranges: Record<number, { inputs: number[]; outputs: number[] }> = {
     0: { inputs: [0.00, 0.10, 0.15, 1.00], outputs: [1, 1, 0, 0] },
@@ -209,6 +228,7 @@ function ActVisualFrame({
         mediaUrl={act.backgroundMediaUrl}
         alt={act.headline}
         progress={progress}
+        shouldLoad={shouldLoad}
       />
     </motion.div>
   )

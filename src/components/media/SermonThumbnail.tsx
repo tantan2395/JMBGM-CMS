@@ -18,6 +18,8 @@ export function SermonThumbnail({ src, alt, className }: Props) {
     <img
       src={failed ? FALLBACK_THUMBNAIL : src}
       alt={alt}
+      loading="lazy"
+      decoding="async"
       className={className}
       onError={() => setFailed(true)}
     />
