@@ -141,9 +141,11 @@ export function ApostolicMissionSection({
               <img
                 src={
                   missionHeroImageUrl ||
-                  'https://images.unsplash.com/photo-1526778548025-fa2f459cd5c1?auto=format&fit=crop&w=1600&q=80'
+                  'https://images.unsplash.com/photo-1526778548025-fa2f459cd5c1?auto=format&fit=crop&w=960&q=80'
                 }
                 alt="Frontier Church Planter Spotlight"
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full object-cover opacity-85 transition-transform duration-700 hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-r from-[#16221A]/80 via-transparent to-transparent" />

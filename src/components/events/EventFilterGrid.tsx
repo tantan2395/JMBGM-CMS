@@ -136,6 +136,8 @@ export function EventFilterGrid({ events, branches }: EventFilterGridProps) {
                     <img
                       src={item.imageUrl}
                       alt={item.title}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
                     />
                   </div>

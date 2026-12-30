@@ -165,14 +165,16 @@ export function OutreachesGlobeSection({ branches }: { branches: ChurchBranch[] 
     setIsDragging(false)
   }
 
-  // 3D Canvas Rendering Loop
+  // 3D Canvas Rendering Loop — paused when off-screen via IntersectionObserver
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
+    const container = containerRef.current
+    if (!canvas || !container) return
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    let animationFrameId: number
+    let animationFrameId: number | null = null
+    let isInView = false
     let pulseAngle = 0
 
     const render = () => {
@@ -413,13 +415,33 @@ export function OutreachesGlobeSection({ branches }: { branches: ChurchBranch[] 
 
       ctx.restore() // restore scale
 
-      animationFrameId = requestAnimationFrame(render)
+      if (isInView) {
+        animationFrameId = requestAnimationFrame(render)
+      } else {
+        animationFrameId = null
+      }
     }
 
-    render()
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries[0]?.isIntersecting ?? false
+        isInView = visible
+        if (visible && animationFrameId === null) {
+          animationFrameId = requestAnimationFrame(render)
+        } else if (!visible && animationFrameId !== null) {
+          cancelAnimationFrame(animationFrameId)
+          animationFrameId = null
+        }
+      },
+      { rootMargin: '200px 0px' }
+    )
+    observer.observe(container)
 
     return () => {
-      cancelAnimationFrame(animationFrameId)
+      observer.disconnect()
+      if (animationFrameId !== null) {
+        cancelAnimationFrame(animationFrameId)
+      }
     }
   }, [branches, activeBranchId, isDragging, isHovered])
 
@@ -515,6 +537,8 @@ export function OutreachesGlobeSection({ branches }: { branches: ChurchBranch[] 
                       FALLBACK_CAMPUS_IMAGES['metro-manila-main']
                     }
                     alt={activeBranch.name}
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover opacity-90 transition-transform duration-700 hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#1C2920] via-transparent to-black/30" />
