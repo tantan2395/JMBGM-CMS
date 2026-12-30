@@ -33,7 +33,7 @@ export const CANONICAL_ACTS: StoryActMeta[] = [
       'Dense celestial clouds and Shekinah mist sweep across the lens, parting as the camera plummets down through the atmosphere.',
     theologyTheme: "The Master Builder's Blueprint. Everything begins in God's sovereign hands.",
     accentColor: '#E3A857', // Radiant gold
-    defaultMediaUrl: '/videos/act0_architect.mp4',
+    defaultMediaUrl: 'sequence:/sequences/act0_architect_webp/act0_architect_:62:webp',
   },
   {
     order: 1,
@@ -52,7 +52,7 @@ export const CANONICAL_ACTS: StoryActMeta[] = [
       'Heavy morning mist rolls across the vineyard; camera tilts down toward the fertile soil.',
     theologyTheme: 'Reaching souls by abiding in Christ. Evangelism is the natural fruit of intimacy with the Vine.',
     accentColor: '#8A9A5B', // Olive Sage
-    defaultMediaUrl: '/videos/act1_evangelism.mp4',
+    defaultMediaUrl: 'sequence:/sequences/act1_evangelism_webp/act1_evangelism_:80:webp',
   },
   {
     order: 2,
@@ -71,7 +71,7 @@ export const CANONICAL_ACTS: StoryActMeta[] = [
       'Sacred morning dew enriches the earth; divine light warms the ground as holy fire begins to stir on the altar.',
     theologyTheme: 'Internalizing the Word in good soil. Sacred formation rooted deeply in fertile faith.',
     accentColor: '#C1683B', // Terracotta Earth
-    defaultMediaUrl: '/videos/act2_discipleship.mp4',
+    defaultMediaUrl: 'sequence:/sequences/act2_discipleship_webp/act2_discipleship_:80:webp',
   },
   {
     order: 3,
@@ -90,7 +90,7 @@ export const CANONICAL_ACTS: StoryActMeta[] = [
       'The holy fire blazes along the shoreline, illuminating the sand and waters with divine radiance.',
     theologyTheme: 'Equipped by the flame of the Holy Spirit. Leaders forged in refiner’s fire as living beacons.',
     accentColor: '#C1683B', // Terracotta Fire
-    defaultMediaUrl: '/videos/act3_leadership.mp4',
+    defaultMediaUrl: 'sequence:/sequences/act3_leadership_webp/act3_leadership_:80:webp',
   },
   {
     order: 4,
@@ -109,7 +109,7 @@ export const CANONICAL_ACTS: StoryActMeta[] = [
       'Seamless landing into service times, venue map, and connection portal.',
     theologyTheme: 'Following Jesus into the nations. Walking in the footsteps of Christ with the gospel of peace.',
     accentColor: '#E3A857', // Sunrise Gold
-    defaultMediaUrl: '/videos/act4_mission.mp4',
+    defaultMediaUrl: 'sequence:/sequences/act4_mission_webp/act4_mission_:100:webp',
   },
 ]
 

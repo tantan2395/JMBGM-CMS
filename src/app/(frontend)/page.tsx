@@ -3,7 +3,6 @@ import { getPayload } from "payload"
 import config from "@payload-config"
 import type { Announcement, StoryChapter, Sermon, Outreach, SiteSetting, Media } from "@/payload-types"
 import { ScrollyStage } from "@/components/storytelling/ScrollyStage"
-import { MobileStoryCards } from "@/components/storytelling/MobileStoryCards"
 import { ClosingPortal } from "@/components/storytelling/ClosingPortal"
 import { OutreachesGlobeSection, type ChurchBranch } from "@/components/outreaches/OutreachesGlobeSection"
 import { EventFilterGrid, type EventItem } from "@/components/events/EventFilterGrid"
@@ -321,7 +320,6 @@ export default async function HomePage() {
       {/* 1. 🎬 Hero: The 5-Act Cinematic Narrative (#cinematic-narrative) */}
       <section id="cinematic-narrative" aria-label="Cinematic Ministry Narrative" className="w-full">
         <ScrollyStage acts={acts} />
-        <MobileStoryCards acts={acts} />
       </section>
 
       {/* 2. 🏛️ Connect & Gatherings (#connect) */}
