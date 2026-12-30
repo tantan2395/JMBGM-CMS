@@ -81,3 +81,64 @@ body {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
+
+/* Cinematic still-image motion (GPU-composited transform/opacity only) */
+@keyframes ken-burns-drift {
+  0% {
+    transform: scale(1.02) translate3d(0%, 0%, 0);
+  }
+  50% {
+    transform: scale(1.11) translate3d(-1.5%, -1%, 0);
+  }
+  100% {
+    transform: scale(1.04) translate3d(1%, 0.5%, 0);
+  }
+}
+
+@keyframes cinematic-shimmer {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    opacity: 0.5;
+    transform: scale(1.06) translate3d(0, -1.5%, 0);
+  }
+}
+
+@keyframes ember-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0) scale(0.7);
+  }
+  25% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(14px, -110px, 0) scale(1.15);
+  }
+}
+
+.animate-ken-burns {
+  animation: ken-burns-drift 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.animate-cinematic-shimmer {
+  animation: cinematic-shimmer 7s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-ember-rise {
+  animation: ember-rise 5.5s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ken-burns,
+  .animate-cinematic-shimmer,
+  .animate-ember-rise {
+    animation: none;
+  }
+}

@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useRef, useEffect } from 'react'
-import type { MotionValue } from 'motion/react'
+import { motion, useTransform, type MotionValue } from 'motion/react'
 
 export interface ActVisualProps {
   order: number
@@ -10,111 +10,84 @@ export interface ActVisualProps {
   progress?: MotionValue<number>
 }
 
+interface SequenceSpec {
+  prefix: string
+  frameCount: number
+  ext: string
+}
+
+function parseSequenceUrl(url?: string): SequenceSpec | null {
+  if (!url || !url.startsWith('sequence:')) return null
+  const parts = url.slice('sequence:'.length).split(':')
+  if (parts.length !== 3) return null
+  const frameCount = Number(parts[1])
+  if (!Number.isFinite(frameCount) || frameCount <= 0) return null
+  return { prefix: parts[0], frameCount, ext: parts[2] }
+}
+
 export function ActVisual({ order, mediaUrl, alt, progress }: ActVisualProps) {
-  const [videoError, setVideoError] = useState(false)
-  const videoRef = useRef<HTMLVideoElement>(null)
+  const [mediaError, setMediaError] = useState(false)
 
-  useEffect(() => {
-    const video = videoRef.current
-    if (!video) return
-
-    video.muted = true
-    video.defaultMuted = true
-
-    // When progress is provided, video playhead is controlled exclusively via scroll
-    if (progress) {
-      video.pause()
-    } else {
-      video.play().catch(() => {})
-    }
-  }, [mediaUrl, progress])
-
-  // Scroll scrub controller with rAF damping for 60-120fps fluid playback
-  useEffect(() => {
-    const video = videoRef.current
-    if (!video || !progress) return
-
-    let rafId: number
-    let targetTime = 0
-
-    const updatePlayhead = (val: number) => {
-      if (video.duration && !isNaN(video.duration) && video.duration > 0) {
-        targetTime = Math.min(Math.max(0, val * video.duration), video.duration)
-      }
-    }
-
-    const onFrame = () => {
-      if (video.duration && !isNaN(video.duration) && video.duration > 0) {
-        if (Math.abs(video.currentTime - targetTime) > 0.02) {
-          if ('fastSeek' in video && typeof (video as any).fastSeek === 'function') {
-            ;(video as any).fastSeek(targetTime)
-          } else {
-            video.currentTime = targetTime
-          }
-        }
-      }
-      rafId = requestAnimationFrame(onFrame)
-    }
-
-    const handleLoadedMetadata = () => {
-      updatePlayhead(progress.get())
-      if (video.duration && !isNaN(video.duration) && video.duration > 0) {
-        video.currentTime = targetTime
-      }
-    }
-
-    video.addEventListener('loadedmetadata', handleLoadedMetadata)
-    updatePlayhead(progress.get())
-
-    const unsubscribe = progress.on('change', updatePlayhead)
-    rafId = requestAnimationFrame(onFrame)
-
-    return () => {
-      video.removeEventListener('loadedmetadata', handleLoadedMetadata)
-      unsubscribe()
-      cancelAnimationFrame(rafId)
-    }
-  }, [progress, mediaUrl])
-
-  // If user provided a video or image asset and it hasn't errored
-  if (mediaUrl && !videoError) {
+  // If a sequence, still image, or CMS override is provided and hasn't errored
+  if (mediaUrl && !mediaError) {
+    const seq = parseSequenceUrl(mediaUrl)
     const isVideo =
-      mediaUrl.endsWith('.mp4') ||
-      mediaUrl.endsWith('.webm') ||
-      mediaUrl.endsWith('.mov') ||
-      mediaUrl.includes('/videos/')
+      !seq &&
+      (mediaUrl.endsWith('.mp4') ||
+        mediaUrl.endsWith('.webm') ||
+        mediaUrl.endsWith('.mov') ||
+        mediaUrl.includes('/videos/'))
 
     return (
-      <div className="absolute inset-0 h-full w-full overflow-hidden">
-        {isVideo ? (
+      <div className="absolute inset-0 h-full w-full overflow-hidden bg-[#16221A]">
+        {seq ? (
+          <SvgSequencePlate
+            order={order}
+            spec={seq}
+            progress={progress}
+            alt={alt || `Act ${order} Background`}
+          />
+        ) : isVideo ? (
           <video
-            ref={videoRef}
             autoPlay={!progress}
             loop={!progress}
             muted
             playsInline
-            preload="auto"
+            preload="metadata"
             className="h-full w-full object-cover"
             onError={(e) => {
               const code = e.currentTarget.error?.code
-              // Only fallback on genuine decode (3) or src not supported (4) errors.
-              // Never fallback on MEDIA_ERR_ABORTED (1) or network throttle (2).
               if (code === 3 || code === 4) {
-                setVideoError(true)
+                setMediaError(true)
               }
             }}
           >
             <source src={mediaUrl} type="video/mp4" />
           </video>
+        ) : progress ? (
+          <ScrollCinematicPlate
+            order={order}
+            src={mediaUrl}
+            alt={alt || `Act ${order} Background`}
+            progress={progress}
+            onError={() => setMediaError(true)}
+          />
         ) : (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
             src={mediaUrl}
             alt={alt || `Act ${order} Background`}
-            className="h-full w-full object-cover"
-            onError={() => setVideoError(true)}
+            fetchPriority={order === 0 ? 'high' : 'auto'}
+            loading={order === 0 ? 'eager' : 'lazy'}
+            decoding={order === 0 ? 'sync' : 'async'}
+            className="h-full w-full object-cover animate-ken-burns"
+            onError={() => setMediaError(true)}
           />
         )}
+
+        {/* Lightweight per-act atmospheric light & ember accents */}
+        <CinematicAtmosphere order={order} />
+
         {/* Subtle Dark Vignette (#2F3E33) rebalanced to keep center 100% vibrant while ensuring white text readability */}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#16221A]/80 via-transparent to-[#16221A]/40" />
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_55%,rgba(22,34,26,0.70)_100%)]" />
@@ -134,6 +107,306 @@ export function ActVisual({ order, mediaUrl, alt, progress }: ActVisualProps) {
       {/* Subtle Dark Vignette (#2F3E33) to ensure white text readability */}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#16221A]/85 via-transparent to-[#16221A]/50" />
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_50%,rgba(22,34,26,0.75)_100%)]" />
+    </div>
+  )
+}
+
+/**
+ * SVG frame-sequence player drawn onto a full-bleed <canvas>.
+ * - Desktop (progress): scrubs frame 0..N-1 on scroll change with zero rAF polling.
+ * - Mobile (no progress): loops at 10fps only while visible via IntersectionObserver.
+ */
+function SvgSequencePlate({
+  order,
+  spec,
+  progress,
+  alt,
+}: {
+  order: number
+  spec: SequenceSpec
+  progress?: MotionValue<number>
+  alt: string
+}) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const imagesRef = useRef<(HTMLImageElement | null)[]>([])
+  const currentFrameRef = useRef(0)
+
+  const frameUrl = (index: number) =>
+    `${spec.prefix}${String(index).padStart(3, '0')}.${spec.ext}`
+
+  const drawFrame = (index: number) => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    const imgs = imagesRef.current
+    let img = imgs[index]
+    if (!img || !img.complete || img.naturalWidth === 0) {
+      // Fallback to nearest loaded frame so there's never a blank flash
+      for (let offset = 1; offset < spec.frameCount; offset++) {
+        const prev = imgs[index - offset]
+        if (prev && prev.complete && prev.naturalWidth > 0) {
+          img = prev
+          break
+        }
+        const next = imgs[index + offset]
+        if (next && next.complete && next.naturalWidth > 0) {
+          img = next
+          break
+        }
+      }
+    }
+    if (!img || !img.complete || img.naturalWidth === 0) return
+
+    const cw = canvas.width
+    const ch = canvas.height
+    const iw = img.naturalWidth
+    const ih = img.naturalHeight
+    const scale = Math.max(cw / iw, ch / ih)
+    const dw = iw * scale
+    const dh = ih * scale
+    const dx = (cw - dw) / 2
+    const dy = (ch - dh) / 2
+
+    ctx.clearRect(0, 0, cw, ch)
+    ctx.drawImage(img, dx, dy, dw, dh)
+  }
+
+  // Preload frame 0 immediately for Act 0; lazy-load Acts 1-4
+  useEffect(() => {
+    let cancelled = false
+    let started = false
+    const imgs: (HTMLImageElement | null)[] = new Array(spec.frameCount).fill(null)
+    imagesRef.current = imgs
+
+    const loadOne = (i: number) =>
+      new Promise<void>((resolve) => {
+        if (cancelled) return resolve()
+        const img = new Image()
+        img.decoding = 'async'
+        img.onload = () => {
+          imgs[i] = img
+          if (!cancelled && (i === 0 || i === currentFrameRef.current)) {
+            drawFrame(currentFrameRef.current)
+          }
+          resolve()
+        }
+        img.onerror = () => resolve()
+        img.src = frameUrl(i)
+      })
+
+    const startLoading = async () => {
+      if (started || cancelled) return
+      started = true
+      await loadOne(0)
+      const batchSize = 6
+      for (let start = 1; start < spec.frameCount; start += batchSize) {
+        if (cancelled) break
+        const batch: Promise<void>[] = []
+        for (let i = start; i < Math.min(start + batchSize, spec.frameCount); i++) {
+          batch.push(loadOne(i))
+        }
+        await Promise.all(batch)
+      }
+    }
+
+    if (order === 0) {
+      startLoading()
+      return () => {
+        cancelled = true
+      }
+    }
+
+    // Mobile cards (Acts 1-4): only start loading when approaching viewport
+    if (!progress) {
+      const canvas = canvasRef.current
+      if (!canvas) return
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (entries[0]?.isIntersecting) {
+            observer.disconnect()
+            startLoading()
+          }
+        },
+        { rootMargin: '400px 0px' }
+      )
+      observer.observe(canvas)
+      return () => {
+        cancelled = true
+        observer.disconnect()
+      }
+    }
+
+    // Desktop sticky stage (Acts 1-4): stagger slightly so Act 0 gets 100% of initial bandwidth
+    const timer = window.setTimeout(() => {
+      startLoading()
+    }, order * 600)
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [order, spec.prefix, spec.frameCount, spec.ext, progress])
+
+  // Sync canvas backing size to viewport
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect()
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const w = Math.max(1, Math.round(rect.width * dpr))
+      const h = Math.max(1, Math.round(rect.height * dpr))
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w
+        canvas.height = h
+        drawFrame(currentFrameRef.current)
+      }
+    }
+    resize()
+    window.addEventListener('resize', resize)
+    return () => window.removeEventListener('resize', resize)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Desktop: scrub frame on scroll progress change
+  useEffect(() => {
+    if (!progress) return
+    const update = (val: number) => {
+      const idx = Math.min(
+        spec.frameCount - 1,
+        Math.max(0, Math.round(val * (spec.frameCount - 1)))
+      )
+      if (idx !== currentFrameRef.current) {
+        currentFrameRef.current = idx
+        drawFrame(idx)
+      }
+    }
+    update(progress.get())
+    return progress.on('change', update)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [progress, spec.frameCount])
+
+  // Mobile: loop at 10fps only while visible
+  useEffect(() => {
+    if (progress) return
+    const canvas = canvasRef.current
+    if (!canvas) return
+
+    let visible = true
+    const observer = new IntersectionObserver(
+      (entries) => {
+        visible = entries[0]?.isIntersecting ?? false
+      },
+      { threshold: 0.1 }
+    )
+    observer.observe(canvas)
+
+    const id = window.setInterval(() => {
+      if (!visible) return
+      currentFrameRef.current = (currentFrameRef.current + 1) % spec.frameCount
+      drawFrame(currentFrameRef.current)
+    }, 100)
+
+    return () => {
+      observer.disconnect()
+      window.clearInterval(id)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [progress, spec.frameCount])
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-label={alt}
+      role="img"
+      className="h-full w-full object-cover"
+      style={
+        spec.ext === 'svg'
+          ? {
+              // Tint monochrome black potrace SVGs into warm gold/ivory so they glow on #16221A
+              filter:
+                'invert(1) sepia(0.45) saturate(2.2) hue-rotate(355deg) brightness(0.95)',
+            }
+          : undefined
+      }
+    />
+  )
+}
+
+/**
+ * Desktop scroll-driven Ken Burns & subtle parallax plate.
+ * Pure GPU-composited transform driven by MotionValue (zero rAF polling).
+ */
+function ScrollCinematicPlate({
+  order,
+  src,
+  alt,
+  progress,
+  onError,
+}: {
+  order: number
+  src: string
+  alt: string
+  progress: MotionValue<number>
+  onError: () => void
+}) {
+  const dir = order % 2 === 0 ? 1 : -1
+  const scale = useTransform(progress, [0, 1], [1.03, 1.15])
+  const x = useTransform(progress, [0, 1], [`${-1.2 * dir}%`, `${1.2 * dir}%`])
+  const y = useTransform(progress, [0, 1], ['-1.5%', '1.5%'])
+
+  return (
+    <motion.div
+      style={{ scale, x, y }}
+      className="h-full w-full will-change-transform"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt={alt}
+        fetchPriority={order === 0 ? 'high' : 'auto'}
+        loading={order === 0 ? 'eager' : 'lazy'}
+        decoding={order === 0 ? 'sync' : 'async'}
+        className="h-full w-full object-cover"
+        onError={onError}
+      />
+    </motion.div>
+  )
+}
+
+/**
+ * Subtle CSS-only atmospheric motion accents so still plates feel alive
+ * without video decoding or JS rAF overhead.
+ */
+function CinematicAtmosphere({ order }: { order: number }) {
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden">
+      {/* Warm radiant breathing glow tuned to each act */}
+      {order === 0 && (
+        <div className="animate-cinematic-shimmer absolute -top-24 left-1/2 -translate-x-1/2 h-[70%] w-[80%] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(227,168,87,0.22)_0%,transparent_70%)] mix-blend-screen" />
+      )}
+      {order === 1 && (
+        <div className="animate-cinematic-shimmer absolute -top-16 right-0 h-[65%] w-[65%] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(245,180,80,0.18)_0%,transparent_70%)] mix-blend-screen" />
+      )}
+      {order === 2 && (
+        <div className="animate-cinematic-shimmer absolute inset-x-0 bottom-0 h-[55%] bg-[radial-gradient(ellipse_at_bottom,rgba(193,104,59,0.20)_0%,transparent_70%)] mix-blend-screen" />
+      )}
+      {order === 3 && (
+        <>
+          <div className="animate-cinematic-shimmer absolute inset-x-0 bottom-0 h-[65%] bg-[radial-gradient(ellipse_at_bottom,rgba(227,168,87,0.28)_0%,rgba(193,104,59,0.14)_45%,transparent_75%)] mix-blend-screen" />
+          {/* Rising sacred embers */}
+          <span className="animate-ember-rise absolute bottom-16 left-[28%] h-1.5 w-1.5 rounded-full bg-[#FFF7ED] shadow-[0_0_8px_#E3A857]" style={{ animationDelay: '0s' }} />
+          <span className="animate-ember-rise absolute bottom-20 left-[46%] h-2 w-2 rounded-full bg-[#E3A857] shadow-[0_0_10px_#C1683B]" style={{ animationDelay: '1.4s' }} />
+          <span className="animate-ember-rise absolute bottom-12 left-[62%] h-1.5 w-1.5 rounded-full bg-[#FFF7ED] shadow-[0_0_8px_#E3A857]" style={{ animationDelay: '2.7s' }} />
+          <span className="animate-ember-rise absolute bottom-24 left-[38%] h-1 w-1 rounded-full bg-[#E3A857]" style={{ animationDelay: '3.8s' }} />
+        </>
+      )}
+      {order === 4 && (
+        <div className="animate-cinematic-shimmer absolute inset-x-0 top-0 h-[55%] bg-[radial-gradient(ellipse_at_top,rgba(227,168,87,0.26)_0%,transparent_70%)] mix-blend-screen" />
+      )}
     </div>
   )
 }
